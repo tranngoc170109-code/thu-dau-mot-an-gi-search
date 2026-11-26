@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fff2cc">
+<title>Thủ Dầu Một ăn gì? – Tìm kiếm quán ăn</title>
+<style>
+:root {
+  --cream: #fff2cc;
+  --card: #ffffff;
+  --orange: #f45b0b;
+  --orange-dark: #df4e08;
+  --ink: #202b3b;
+  --muted: #788293;
+  --line: #eee7dc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 18px 22px 32px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.app { width: min(1540px, 100%); margin: 0 auto; }
+.intro {
+  max-width: 900px;
+  margin: 0 auto 22px;
+  text-align: center;
+  color: #586274;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 9px 10px 9px 18px;
+  border: 1px solid #eadfc9;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgba(90, 65, 35, .07);
+}
+.search-icon { color: var(--orange); font-size: 20px; }
+.search-input {
+  flex: 1; min-width: 0; border: 0; outline: 0;
+  padding: 10px 0; background: transparent;
+  color: var(--ink); font-size: 16px;
+}
+.search-input::placeholder { color: #a0a6b0; }
+.search-btn {
+  border: 0; border-radius: 11px; padding: 12px 23px;
+  background: linear-gradient(135deg, #fb7b27, #e95208);
+  color: #fff; font-weight: 700; cursor: pointer;
+}
+.category-bar {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 9px; margin: 17px auto 0;
+}
+.cat-btn {
+  border: 1.5px solid #f5c89e; border-radius: 999px;
+  padding: 9px 16px; background: #fff; color: #d95713;
+  font-size: 14px; font-weight: 650; cursor: pointer;
+  transition: .18s ease;
+}
+.cat-btn:hover, .cat-btn.active {
+  background: #f16a1b; border-color: #e85d0d; color: #fff;
+}
+.results { margin-top: 26px; }
+.results[hidden] { display: none; }
+.results-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 17px;
+  color: #435064; font-size: clamp(15px, 1.8vw, 21px);
+}
+.results-info { font-weight: 500; }
+.clear-btn {
+  padding: 0; border: 0; background: transparent;
+  color: var(--orange); text-decoration: underline;
+  font-size: inherit; font-weight: 700; cursor: pointer;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+.shop-card {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-width: 0; min-height: 184px;
+  padding: 22px 17px 20px;
+  border: 1.5px solid #f0ece5; border-radius: 21px;
+  background: var(--card); color: var(--ink); text-align: center;
+  text-decoration: none;
+  box-shadow: 0 5px 16px rgba(59, 53, 44, .055);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.shop-card:hover {
+  transform: translateY(-3px); border-color: #f4bc8f;
+  box-shadow: 0 10px 22px rgba(216, 100, 34, .12);
+}
+.shop-name {
+  margin: 0 0 10px; color: #202b3b;
+  font-size: clamp(18px, 2vw, 28px); line-height: 1.3;
+  font-weight: 750;
+}
+.shop-dishes {
+  color: var(--muted); font-size: clamp(14px, 1.45vw, 21px);
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.shop-action {
+  display: inline-block; margin-top: 13px;
+  color: var(--orange); font-size: clamp(14px, 1.5vw, 21px);
+  font-weight: 650;
+}
+.shop-card:hover .shop-action { color: var(--orange-dark); }
+.empty {
+  display: none; margin-top: 12px; padding: 26px 16px;
+  border: 1px dashed #efc99f; border-radius: 16px;
+  background: #fff; color: var(--muted); text-align: center;
+}
+.note {
+  margin-top: 26px; color: #988a72; text-align: center; font-size: 11px;
+}
+@media (max-width: 900px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .shop-card { min-height: 160px; }
+}
+@media (max-width: 600px) {
+  body { padding: 15px 11px 24px; }
+  .search-box { flex-wrap: wrap; padding: 10px 12px; }
+  .search-icon { display: none; }
+  .search-input { flex-basis: 100%; text-align: center; }
+  .search-btn { width: 100%; }
+  .grid { grid-template-columns: 1fr; gap: 12px; }
+  .shop-card { min-height: 145px; border-radius: 17px; }
+  .cat-btn { padding: 8px 12px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <p class="intro">Gõ tên món ăn (phở, bún bò, chè, lẩu, ốc, trà sữa...) hoặc tên quán; bạn cũng có thể chọn danh mục bên dưới.</p>
+
+  <section aria-label="Tìm kiếm quán ăn">
+    <div class="search-box">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="searchInput" class="search-input" type="search"
+        placeholder="Nhập tên món ăn hoặc tên quán..." autocomplete="off">
+      <button id="searchBtn" class="search-btn" type="button">Tìm kiếm</button>
+    </div>
+    <nav class="category-bar" aria-label="Danh mục món ăn">
+      <button class="cat-btn" type="button" data-cat="Món nước">🍜 Món nước</button>
+      <button class="cat-btn" type="button" data-cat="Cơm">🍚 Cơm</button>
+      <button class="cat-btn" type="button" data-cat="Chay">🥬 Chay</button>
+      <button class="cat-btn" type="button" data-cat="Lẩu nướng">🍲 Lẩu nướng</button>
+      <button class="cat-btn" type="button" data-cat="Hải sản">🦐 Hải sản</button>
+      <button class="cat-btn" type="button" data-cat="Trà sữa">🧋 Trà sữa</button>
+      <button class="cat-btn" type="button" data-cat="Ăn vặt">🍢 Ăn vặt</button>
+    </nav>
+  </section>
+
+  <section class="results" id="resultsSection" hidden>
+    <div class="results-top">
+      <span class="results-info" id="resultsInfo" aria-live="polite"></span>
+      <button class="clear-btn" id="clearBtn" type="button">Đóng kết quả</button>
+    </div>
+    <div class="grid" id="resultsGrid"></div>
+    <div class="empty" id="emptyBox">Không tìm thấy quán phù hợp. Hãy thử từ khóa khác nhé!</div>
+  </section>
+
+  <p class="note">THỦ DẦU MỘT ĂN GÌ? · KHÁM PHÁ QUÁN ĂN ĐỊA PHƯƠNG</p>
+</main>
+
+<script>
+const places = [
+
+
+      // --- MÓN NƯỚC ---
+
+      { name: "Bùn bò Hai Đông", cat: ["Món nước"], dishes: "bún bò, bùn bò, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/bun-bo-hai-dong" },
+
+      { name: "Bún Bò Huế Nhi", cat: ["Món nước"], dishes: "bún bò huế, bún bò, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/bun-bo-hue-nhi" },
+
+      { name: "Hủ Tiếu Mực 6 Quyết", cat: ["Món nước"], dishes: "hủ tiếu mực, hủ tiếu, mực, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/hu-tieu-muc-6-quyet" },
+
+      { name: "Mì Cay Yagami", cat: ["Món nước"], dishes: "mì cay, mì kim chi, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/mi-cay-yagami" },
+
+      { name: "Mì Cay Seoul", cat: ["Món nước"], dishes: "mì cay, tokbokki, món hàn, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/mi-cay-seoul" },
+
+      { name: "Mì cay Sasin", cat: ["Món nước"], dishes: "mì cay, lẩu, món hàn, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/mi-cay-sasin" },
+
+      { name: "Phở Cường", cat: ["Món nước"], dishes: "phở, phở bò, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/pho-cuong" },
+
+      { name: "Phở Pasteur", cat: ["Món nước"], dishes: "phở, phở bò, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/pho-pasteur" },
+
+      { name: "Phở Hương Phú", cat: ["Món nước"], dishes: "phở, phở bò, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/pho-huong-phu" },
+
+
+
+      // --- CƠM ---
+
+      { name: "Cơm tấm dì Đức", cat: ["Cơm"], dishes: "cơm tấm, cơm sườn, sườn bì chả, cơm", link: "https://sites.google.com/view/thu-dau-mot-an-gi/com-tam-di-duc" },
+
+      { name: "Cơm tấm 68", cat: ["Cơm"], dishes: "cơm tấm, cơm sườn, cơm trưa, cơm", link: "https://sites.google.com/view/thu-dau-mot-an-gi/com-tam-68" },
+
+      { name: "Cơm tấm Phúc Lộc Thọ", cat: ["Cơm"], dishes: "cơm tấm, cơm sườn nướng, bì chả, cơm", link: "https://sites.google.com/view/thu-dau-mot-an-gi/com-tam-phuc-loc-tho" },
+
+      { name: "Cơm gà Bình An", cat: ["Cơm"], dishes: "cơm gà, gà xối mỡ, cơm trưa, cơm", link: "https://sites.google.com/view/thu-dau-mot-an-gi/com-ga-binh-an" },
+
+      { name: "Cây Khế Quán", cat: ["Cơm", "Món nước", "Lẩu nướng", "Hải sản"], dishes: "cơm, món nước, lẩu, nướng, ốc, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/cay-khe-quan" },
+
+      { name: "Quán Tư Nhớ 11", cat: ["Cơm", "Hải sản", "Lẩu nướng"], dishes: "cơm, hải sản, ốc, tôm, mực, lẩu", link: "https://sites.google.com/view/thu-dau-mot-an-gi/tu-nho-11" },
+
+
+
+      // --- LẨU NƯỚNG ---
+
+      { name: "Lẩu bò tươi Triều Châu-LongCheng", cat: ["Lẩu nướng"], dishes: "lẩu bò, bò tươi, lẩu nướng, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/lau-bo-tuoi-trieu-chau" },
+
+      { name: "Bò nhúng mắm ruốc 8 Còn", cat: ["Lẩu nướng"], dishes: "bò nhúng mắm ruốc, lẩu bò, lẩu nướng", link: "https://sites.google.com/view/thu-dau-mot-an-gi/bo-nhung-mam-ruoc-8-con" },
+
+      { name: "Lẩu bò Sáu Phong", cat: ["Lẩu nướng"], dishes: "lẩu bò, bò viên, lẩu nướng, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/lau-bo-sau-phong" },
+
+      { name: "Lẩu bò Vinh Sơn", cat: ["Lẩu nướng"], dishes: "lẩu bò, lẩu nướng, món nước", link: "https://sites.google.com/view/thu-dau-mot-an-gi/lau-bo-vinh-son" },
+
+      { name: "Phố nướng Tokyo", cat: ["Lẩu nướng"], dishes: "nướng, lẩu nướng, thịt nướng, bbq", link: "https://sites.google.com/view/thu-dau-mot-an-gi/pho-nuong-tokyo" },
+
+      { name: "Quán ăn Hàng Dừa - Năm Phước", cat: ["Lẩu nướng"], dishes: "bò nướng, nướng ngói, lẩu nướng", link: "https://sites.google.com/view/thu-dau-mot-an-gi/quan-bo-nuong-hang-dua" },
+
+      { name: "Tiệm nướng Củi", cat: ["Lẩu nướng", "Hải sản"], dishes: "đồ nướng, thịt nướng, lẩu nướng, bbq, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/tiem-nuong-cui" },
+
+      { name: "Tiệm Lẩu&Nướng Ngạn", cat: ["Lẩu nướng", "Hải sản"], dishes: "lẩu, nướng, lẩu nướng, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/tiem-lau-nuong-ngan" },
+
+
+
+      // --- CHAY ---
+
+      { name: "Gia Đình Đậu", cat: ["Chay"], dishes: "đồ chay, cơm chay, đậu hũ, chay", link: "https://sites.google.com/view/thu-dau-mot-an-gi/gia-dinh-dau" },
+
+      { name: "Nhà hàng chay Tuệ Nguyên", cat: ["Chay"], dishes: "món chay, cơm chay, lẩu chay, chay", link: "https://sites.google.com/view/thu-dau-mot-an-gi/quan-chay-tue-nguyen" },
+
+      { name: "Chay Tàu Hũ Phố", cat: ["Chay"], dishes: "tàu hũ, đồ chay, chay", link: "https://sites.google.com/view/thu-dau-mot-an-gi/chay-tau-hu-pho" },
+
+      { name: "BUFFET CHAY D'GEMMA", cat: ["Chay"], dishes: "buffet chay, lẩu chay, món chay, chay", link: "https://sites.google.com/view/thu-dau-mot-an-gi/buffet-chay-dgemma" },
+
+      { name: "Nhà Hàng Chay An", cat: ["Chay"], dishes: "cơm chay, món chay, chay", link: "https://sites.google.com/view/thu-dau-mot-an-gi/chay-an" },
+
+
+
+      // --- HẢI SẢN ---
+
+      { name: "Ốc Thương", cat: ["Hải sản"], dishes: "ốc, nghêu, sò, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/oc-thuong" },
+
+      { name: "Hàu Quán", cat: ["Hải sản"], dishes: "hàu nướng, hàu phô mai, ốc, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/hau-quan" },
+
+      { name: "MIKU SUSHI", cat: ["Hải sản"], dishes: "sushi, sashimi, cá hồi, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/miku-sushi" },
+
+      { name: "SÓC SUSHI", cat: ["Hải sản"], dishes: "sushi, sashimi, hải sản", link: "https://sites.google.com/view/thu-dau-mot-an-gi/soc-sushi" },
+
+      { name: "Hải sản Thảo Võ", cat: ["Hải sản"], dishes: "hải sản, tôm, cua, ghẹ, mực, ốc", link: "https://sites.google.com/view/thu-dau-mot-an-gi/hai-san-thao-vo" },
+
+
+
+      // --- TRÀ SỮA ---
+
+      { name: "Lại Yên. Tea. Coffe. Peace", cat: ["Trà sữa"], dishes: "trà sữa, cà phê, trà trái cây", link: "https://sites.google.com/view/thu-dau-mot-an-gi/lai-yen" },
+
+      { name: "Highlands Coffee", cat: ["Trà sữa"], dishes: "trà sen vàng, cà phê, trà sữa", link: "https://sites.google.com/view/thu-dau-mot-an-gi/highlands-coffee" },
+
+      { name: "HaBoBa tea&cafe", cat: ["Trà sữa"], dishes: "trà sữa, cà phê, trà trái cây", link: "https://sites.google.com/view/thu-dau-mot-an-gi/haboba" },
+
+      { name: "Duu tea", cat: ["Trà sữa"], dishes: "trà sữa, trà trái cây", link: "https://sites.google.com/view/thu-dau-mot-an-gi/duu-tea" },
+
+      { name: "Chang Coffe&Tea", cat: ["Trà sữa"], dishes: "trà sữa, cà phê, trà đào", link: "https://sites.google.com/view/thu-dau-mot-an-gi/chang-coffetea" },
+
+      { name: "3000 TEA", cat: ["Trà sữa"], dishes: "trà sữa, trà trái cây, trân châu", link: "https://sites.google.com/view/thu-dau-mot-an-gi/3000-tea" },
+
+      { name: "Trà sữa Viên Viên", cat: ["Trà sữa", "Ăn vặt"], dishes: "trà sữa, trân châu, thạch, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/tra-sua-vien-vien" },
+
+      { name: "FÊ TEA", cat: ["Trà sữa"], dishes: "trà sữa, trà đậm vị, cà phê", link: "https://sites.google.com/view/thu-dau-mot-an-gi/FE-TEA" },
+
+      { name: "Phởn Tea", cat: ["Trà sữa"], dishes: "trà sữa, trà trái cây", link: "https://sites.google.com/view/thu-dau-mot-an-gi/phon-tea" },
+
+      { name: "BIG NEST TEA HOUSE", cat: ["Trà sữa"], dishes: "trà sữa, trà yến", link: "https://sites.google.com/view/thu-dau-mot-an-gi/big-nest-tea-house" },
+
+
+
+      // --- ĂN VẶT ---
+
+      { name: "Bánh tráng trộn-Gánh hàng rong", cat: ["Ăn vặt"], dishes: "bánh tráng trộn, bánh tráng, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/ganh-hang-rong" },
+
+      { name: "Bánh tráng A Bảo", cat: ["Ăn vặt"], dishes: "bánh tráng trộn, bánh tráng cuốn, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/banh-trang-a-bao" },
+
+      { name: "Bánh tráng nướng Thu Hường", cat: ["Ăn vặt"], dishes: "bánh tráng nướng, bánh tráng, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/banh-trang-nuong-thu-huong" },
+
+      { name: "Bánh tráng Cô Ba", cat: ["Ăn vặt"], dishes: "bánh tráng, bánh tráng trộn, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/banh-trang-co-ba" },
+
+      { name: "Báng tráng Quỳnh Võ", cat: ["Ăn vặt"], dishes: "bánh tráng, bánh tráng trộn, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/banh-trang-quynh-vo" },
+
+      { name: "Bánh bèo chén Bàu Bàng", cat: ["Ăn vặt"], dishes: "bánh bèo, bánh bèo chén, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/banh-beo-chen-bau-bang" },
+
+      { name: "KFC", cat: ["Ăn vặt"], dishes: "gà rán, burger, khoai tây chiên, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/kfc" },
+
+      { name: "Jollibee", cat: ["Ăn vặt"], dishes: "gà rán, mì ý, burger, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/jollibee" },
+
+      { name: "Texas chicken", cat: ["Ăn vặt"], dishes: "gà rán, burger, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/texas-chicken" },
+
+      { name: "Lotteria", cat: ["Ăn vặt"], dishes: "gà rán, burger, khoai tây lắc, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/lotteria" },
+
+      { name: "Gà rán Hàn Quốc Greenlife", cat: ["Ăn vặt"], dishes: "gà rán, gà sốt hàn quốc, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/ga-ran-han-quoc-greenlife" },
+
+      { name: "Chè Như Quyên", cat: ["Ăn vặt"], dishes: "chè, chè thái, chè bưởi, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/che-nhu-quyen" },
+
+      { name: "Chè Cô Hà", cat: ["Ăn vặt"], dishes: "chè, chè đậu, chè truyền thống, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/che-co-ha" },
+
+      { name: "Chè Củ Năng Mix Đắc", cat: ["Ăn vặt"], dishes: "chè củ năng mix đắc, chè củ năng, hạt đác, ăn vặt", link: "https://sites.google.com/view/thu-dau-mot-an-gi/che-cu-nang-mix-dac" }
+
+    
+];
+
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const clearBtn = document.getElementById('clearBtn');
+const resultsSection = document.getElementById('resultsSection');
+const resultsInfo = document.getElementById('resultsInfo');
+const resultsGrid = document.getElementById('resultsGrid');
+const emptyBox = document.getElementById('emptyBox');
+const categoryButtons = [...document.querySelectorAll('.cat-btn')];
+const STORAGE_KEY = 'thu-dau-mot-an-gi-search-v2';
+let activeCategory = '';
+
+function normalizeText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+    .toLocaleLowerCase('vi-VN')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function saveState() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+      query: searchInput.value,
+      category: activeCategory
+    }));
+  } catch (e) {}
+}
+
+function renderResults(matched, label = '') {
+  resultsSection.hidden = false;
+  resultsInfo.textContent = label
+    ? `${label}: Tìm thấy ${matched.length} quán`
+    : `Tìm thấy ${matched.length} quán phù hợp`;
+  resultsGrid.replaceChildren();
+  emptyBox.style.display = matched.length ? 'none' : 'block';
+
+  matched.forEach(place => {
+    const card = document.createElement('a');
+    card.className = 'shop-card';
+    card.href = place.link;
+    card.target = '_self';
+    card.rel = 'noopener';
+    card.addEventListener('click', saveState);
+
+    const name = document.createElement('h2');
+    name.className = 'shop-name';
+    name.textContent = place.name;
+
+    const dishes = document.createElement('div');
+    dishes.className = 'shop-dishes';
+    dishes.textContent = place.dishes;
+
+    const action = document.createElement('span');
+    action.className = 'shop-action';
+    action.textContent = 'Xem chi tiết quán →';
+
+    card.append(name, dishes, action);
+    resultsGrid.appendChild(card);
+  });
+}
+
+function runSearch() {
+  activeCategory = '';
+  categoryButtons.forEach(button => button.classList.remove('active'));
+  const query = normalizeText(searchInput.value);
+  saveState();
+
+  if (!query) {
+    resultsSection.hidden = true;
+    resultsGrid.replaceChildren();
+    return;
+  }
+
+  const matched = places.filter(place => {
+    const text = normalizeText(`${place.name} ${place.dishes} ${(place.cat || []).join(' ')}`);
+    return text.includes(query);
+  });
+  renderResults(matched);
+}
+
+searchInput.addEventListener('input', runSearch);
+searchBtn.addEventListener('click', runSearch);
+searchInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    runSearch();
+  }
+});
+
+categoryButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    const category = button.dataset.cat;
+    if (activeCategory === category) {
+      activeCategory = '';
+      button.classList.remove('active');
+      resultsSection.hidden = true;
+      resultsGrid.replaceChildren();
+      saveState();
+      return;
+    }
+
+    activeCategory = category;
+    searchInput.value = '';
+    categoryButtons.forEach(item => item.classList.remove('active'));
+    button.classList.add('active');
+    saveState();
+    renderResults(
+      places.filter(place => (place.cat || []).includes(category)),
+      `Danh mục ${category}`
+    );
+  });
+});
+
+clearBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  activeCategory = '';
+  categoryButtons.forEach(button => button.classList.remove('active'));
+  resultsSection.hidden = true;
+  resultsGrid.replaceChildren();
+  saveState();
+});
+
+// Khôi phục từ khóa/danh mục khi người dùng bấm Back từ trang chi tiết quán.
+function restoreState() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+    if (!saved) return;
+
+    if (saved.category) {
+      activeCategory = saved.category;
+      const button = categoryButtons.find(item => item.dataset.cat === activeCategory);
+      if (button) {
+        button.classList.add('active');
+        renderResults(
+          places.filter(place => (place.cat || []).includes(activeCategory)),
+          `Danh mục ${activeCategory}`
+        );
+      }
+    } else if (saved.query) {
+      searchInput.value = saved.query;
+      const query = normalizeText(saved.query);
+      const matched = places.filter(place => normalizeText(
+        `${place.name} ${place.dishes} ${(place.cat || []).join(' ')}`
+      ).includes(query));
+      renderResults(matched);
+    }
+  } catch (e) {}
+}
+restoreState();
+</script>
+</body>
+</html>
